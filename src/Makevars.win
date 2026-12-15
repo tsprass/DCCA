@@ -1,0 +1,17 @@
+PKG_LIBS = $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)
+
+# Fortran modules must be compiled before the files that use them.
+OBJECTS = 00_kinds.o 01_fft.o 02_matrices.o 03_arfima.o 04_dfadcca.o \
+          05_expectation.o 06_asymptotics.o 99_interface.o DCCA_init.o
+
+all: $(SHLIB)
+
+01_fft.o: 00_kinds.o
+02_matrices.o: 00_kinds.o
+03_arfima.o: 00_kinds.o 01_fft.o
+04_dfadcca.o: 00_kinds.o 02_matrices.o
+05_expectation.o: 00_kinds.o 02_matrices.o
+06_asymptotics.o: 00_kinds.o 03_arfima.o
+99_interface.o: 00_kinds.o 02_matrices.o 03_arfima.o 04_dfadcca.o \
+                05_expectation.o 06_asymptotics.o
+DCCA_init.o: 99_interface.o

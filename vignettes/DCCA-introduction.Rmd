@@ -1,0 +1,321 @@
+---
+title: "Introduction to DCCA"
+author: "Taiane Schaedler Prass and Guilherme Pumi"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Introduction to DCCA}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5
+)
+```
+
+```{r setup}
+library(DCCA)
+set.seed(1234)
+```
+
+This vignette walks through every exported function in **DCCA**, grouped by
+purpose: simulating bivariate ARFIMA processes, computing DFA/DCCA statistics
+from data, obtaining their theoretical counterparts, estimating parameters,
+and performing parametric bootstrap inference. Sample sizes, window grids and
+bootstrap replications are kept small throughout so the vignette builds
+quickly; production analyses should use larger values (see the comments next
+to each control parameter).
+
+## 1. Simulating bivariate ARFIMA processes
+
+A stationary ARFIMA$(p,d,q)$ process is generated from its causal
+representation $X_t = \sum_{j \ge 0} \psi_j \varepsilon_{t-j}$. `arfima.expansion`
+computes the $\psi$ coefficients (truncated at `trunc` lags) for given
+`d`, `ar` and `ma` parameters; `arfima.sim` then convolves them with a
+supplied innovation sequence.
+
+```{r sim-univariate}
+n <- 500
+trunc <- 50000
+
+psi1 <- arfima.expansion(d = 0.3, trunc = trunc)
+length(psi1)
+
+innov1 <- rnorm(n + trunc + 1)
+x1 <- arfima.sim(n = n, innov = innov1, trunc = trunc, psi = psi1)
+plot.ts(x1, main = "Simulated ARFIMA(0, 0.3, 0)")
+```
+
+`arfima.sim` also accepts `d`/`ar`/`ma` directly (computing the expansion
+internally), which is convenient for a single call:
+
+```{r sim-direct}
+x1b <- arfima.sim(n = n, d = 0.3, innov = innov1, trunc = trunc)
+all.equal(x1, x1b)
+```
+
+For a **bivariate** pair with correlated innovations, generate correlated
+noise first and simulate each marginal separately with its own memory
+parameter:
+
+```{r sim-bivariate}
+rho_innov <- 0.6
+Sigma <- matrix(c(1, rho_innov, rho_innov, 1), nrow = 2)
+L <- chol(Sigma)
+eps <- matrix(rnorm(2 * (n + trunc + 1)), ncol = 2) %*% L
+
+d1 <- 0.35
+d2 <- 0.15
+x1 <- arfima.sim(n = n, d = d1, innov = eps[, 1], trunc = trunc)
+x2 <- arfima.sim(n = n, d = d2, innov = eps[, 2], trunc = trunc)
+
+data <- cbind(X1 = x1, X2 = x2)
+matplot(data, type = "l", lty = 1, col = c("steelblue", "firebrick"),
+        xlab = "t", ylab = "", main = "Simulated bivariate ARFIMA series")
+legend("topright", colnames(data), col = c("steelblue", "firebrick"), lty = 1, bty = "n")
+```
+
+`arfima.Pi` computes a single term $\Pi(\ell_1,\ell_2)$ of the bivariate
+coefficient array used internally to derive the theoretical cross-covariance
+of two ARFIMA processes with memory parameters `d1`, `d2` (see the package's
+theoretical references for the definition):
+
+```{r arfima-pi}
+arfima.Pi(ell1 = 0, ell2 = 0, d1 = d1, d2 = d2)
+```
+
+## 2. Theoretical autocovariance and cross-covariance
+
+`arfima.acf` and `arfima.ccf` evaluate the theoretical autocovariance and
+cross-covariance functions of ARFIMA processes directly from their
+parameters (no simulation involved), with `print` and `plot` methods:
+
+```{r acf-ccf}
+acf1 <- arfima.acf(lag.max = 30, d = d1, var.innov = 1)
+print(acf1)
+plot(acf1)
+
+ccf12 <- arfima.ccf(
+  lag.max = 30, d1 = d1, d2 = d2,
+  var.innov1 = 1, var.innov2 = 1, cov.innov = rho_innov
+)
+print(ccf12)
+plot(ccf12)
+```
+
+## 3. Computing DFA and DCCA statistics from data
+
+`F2dfa` and `Fdcca` compute a single fluctuation function (DFA for one
+series, DCCA for a pair) across a grid of window sizes `m`; `rhodcca` returns
+DFA + DCCA + $\rho_{DCCA}$ for one pair at once, and `dfadcca.multi`
+generalizes this to any number of series (all pairs).
+
+```{r dfa-dcca}
+ms <- seq(10, 100, by = 10)
+
+f2dfa1 <- F2dfa(x1, m = ms, overlap = TRUE)
+fdcca12 <- Fdcca(x1, x2, m = ms, overlap = TRUE)
+
+pair_result <- rhodcca(x1, x2, m = ms, overlap = TRUE)
+str(pair_result)
+
+multi_result <- dfadcca.multi(data, m = ms, overlap = TRUE, type = c("dfa", "dcca", "rho"))
+multi_result$F2dfa
+multi_result$Fdcca
+multi_result$rhodcca
+```
+
+## 4. Building blocks: the P, J, Q and K matrices
+
+The trace-based expressions for the theoretical DFA/DCCA moments (Prass and
+Pumi, 2021) rely on a handful of fixed matrices: the exchange matrix `Jn`,
+the polynomial-detrending projection matrices `Pm`/`Qm`, the combined kernel
+`Km`, and its Kronecker/overlap version `Kkronm`. Most users will not need
+to call these directly (they are used internally by the `*E`/`*Lim`/`*Cov`
+families below), but they are exported for advanced use:
+
+```{r matrices}
+dim(Jn(n = 5))
+dim(Pm(m = 5, nu = 0))
+dim(Qm(m = 5, nu = 0))
+dim(Km(m = 5, nu = 0))
+dim(Kkronm(m = 5, nu = 0, h = 0, overlap = TRUE))
+```
+
+## 5. Theoretical expected values
+
+`F2dfaE`, `FdccaE` and `rhoE` compute the exact, finite-$m$ theoretical
+expectations of the DFA/DCCA statistics, given the true autocovariance
+matrices (obtained here from `arfima.acf`/`arfima.ccf`, matching the process
+simulated in Section 1). `rhoE` computes all three (plus the correlation)
+in a single, more efficient call.
+
+```{r expectation}
+m_max <- max(ms)
+G1 <- toeplitz(arfima.acf(lag.max = m_max, d = d1, var.innov = 1)$acf)
+G2 <- toeplitz(arfima.acf(lag.max = m_max, d = d2, var.innov = 1)$acf)
+
+ccf_full <- arfima.ccf(
+  lag.max = m_max, d1 = d1, d2 = d2,
+  var.innov1 = 1, var.innov2 = 1, cov.innov = rho_innov
+)$ccf
+idx <- outer(1:(m_max + 1), 1:(m_max + 1), function(i, j) j - i + (m_max + 1))
+G12 <- matrix(ccf_full[idx], nrow = m_max + 1)
+
+E_dfa1 <- F2dfaE(m = ms, G = G1)
+E_dcca <- FdccaE(m = ms, G = G12)
+E_all <- rhoE(m = ms, G1 = G1, G2 = G2, G12 = G12)
+
+# empirical vs theoretical, side by side
+data.frame(m = ms, F2dfa1_emp = f2dfa1, F2dfa1_theo = E_dfa1)
+data.frame(m = ms, Fdcca_emp = fdcca12, Fdcca_theo = E_dcca)
+```
+
+(`EF2dfa` and `EFdcca` are deprecated aliases kept for backward compatibility
+with earlier package versions; new code should use `F2dfaE`/`FdccaE`.)
+
+## 6. Asymptotic limits
+
+`F2dfaLim`, `FdccaLim` and `rhoLim` evaluate the leading-order, $m \to
+\infty$ asymptotic approximations directly from `(d, ar, ma)` -- no
+covariance matrix needs to be built. `rhoLim` is the most efficient way to
+get all quantities (including the asymptotic probability limit of
+$\rho_{DCCA}(m)$, which does not depend on `m`) in one call.
+
+```{r limits}
+F2dfaLim(m = ms, d = d1)
+FdccaLim(m = ms, d1 = d1, d2 = d2, cov.innov = rho_innov)
+
+lim_all <- rhoLim(m = ms, d1 = d1, d2 = d2, cov.innov = rho_innov)
+lim_all$rhodcca # single asymptotic probability limit, cf. Corollary 3.3
+```
+
+## 7. Theoretical covariance structure
+
+`F2dfaCov` and `FdccaCov` compute the theoretical autocovariance, at lag `h`,
+of the DFA/DCCA fluctuation functions themselves (not to be confused with
+the covariance of the underlying series). `G1`/`G2`/`G12` from Section 5 are
+not large enough here: for lags up to `max(h)`, `F2dfaCov`/`FdccaCov` require
+covariance matrices of dimension `max(m) + max(h) + 1` (when
+`overlap = TRUE`), so we rebuild them over a longer range of lags:
+
+```{r covariance}
+hs <- 0:5
+cov_dim <- m_max + max(hs)
+
+G1_cov <- toeplitz(arfima.acf(lag.max = cov_dim, d = d1, var.innov = 1)$acf)
+G2_cov <- toeplitz(arfima.acf(lag.max = cov_dim, d = d2, var.innov = 1)$acf)
+
+ccf_cov <- arfima.ccf(
+  lag.max = cov_dim, d1 = d1, d2 = d2,
+  var.innov1 = 1, var.innov2 = 1, cov.innov = rho_innov
+)$ccf
+idx_cov <- outer(1:(cov_dim + 1), 1:(cov_dim + 1), function(i, j) j - i + (cov_dim + 1))
+G12_cov <- matrix(ccf_cov[idx_cov], nrow = cov_dim + 1)
+
+covdfa1 <- F2dfaCov(m = ms, h = hs, overlap = TRUE, G = G1_cov)
+dim(covdfa1) # length(ms) x length(hs)
+
+covdcca <- FdccaCov(m = ms, h = hs, overlap = TRUE, G1 = G1_cov, G2 = G2_cov, G12 = G12_cov)
+dim(covdcca)
+```
+
+## 8. Estimating the memory parameter and innovation variance
+
+`estimate` regresses $\log F^2_{k,DFA}(m)$ on $\log m$ for each series to
+obtain $\hat d_k$ and $\hat S_k^\epsilon$. With `type = "marginal"` (the
+default) only the DFA is computed, regardless of the number of series:
+
+```{r estimate-ds}
+fit_ds <- estimate(data, m = ms, overlap = TRUE)
+fit_ds
+summary(fit_ds)
+```
+
+## 9. Estimating the cross innovation covariance
+
+With `type = "joint"`, `estimate` additionally computes the DCCA fluctuation
+function and recovers $\hat S_{12}^\epsilon$ for every pair:
+
+```{r estimate-s12}
+fit_s12 <- estimate(data, type = "joint", m = ms, overlap = TRUE)
+fit_s12
+```
+
+## 10. Marginal parametric bootstrap for (d, S)
+
+`bootstrap` dispatches on the class of its argument. For a `"marginal"`
+estimate, it calls `boot.dS`, which performs a parametric bootstrap for each
+series independently (ARFIMA$(0,\hat d_k,0)$ resampling), giving confidence
+intervals for $d_k$ and $S_k^\epsilon$. `n_boot` is kept small here for
+speed; use 1000+ replications for actual inference. The window sizes,
+detrending order and overlap used for the bootstrap always match those used
+to obtain the estimates.
+
+```{r boot-ds}
+bctrl <- boot.control(n_boot = 50, parallel = FALSE, report = FALSE)
+
+boot_ds <- bootstrap(fit_ds, boot_control = bctrl)
+boot_ds
+summary(boot_ds)
+```
+
+If the confidence interval for some $\hat d_k$ contains zero,
+`update` (an S3 method for `stats::update`) re-estimates $S_k^\epsilon$ under
+the restriction $d_k = 0$ for that series:
+
+```{r update-boot}
+updated <- update(boot_ds, alpha = 0.05)
+updated
+```
+
+## 11. Joint parametric bootstrap for DCCA and rho_DCCA
+
+For a `"joint"` estimate of exactly two series, `bootstrap` calls `boot.dS12`,
+the bivariate parametric bootstrap: it resamples the pair jointly from a
+bivariate ARFIMA$(\boldsymbol 0, \boldsymbol{\hat d}, \boldsymbol 0)$ model
+calibrated on $\hat S_1^\epsilon$, $\hat S_2^\epsilon$ and $\hat
+S_{12}^\epsilon$, re-estimating all five parameters on every replication, to
+build confidence intervals for $F^2_{k,DFA}(m)$, $F_{DCCA}(m)$ and
+$\rho_{DCCA}(m)$ that respect the estimated long-range dependence structure
+(see `?boot.dS12` for the reliability discussion of each quantity). For more
+than two series, `bootstrap` instead performs the two-stage procedure of
+`boot.dS` (marginals) followed by `boot.S12` (pairs, marginals held fixed).
+
+```{r boot-rhodcca}
+boot_joint <- bootstrap(fit_s12, boot_control = bctrl)
+boot_joint
+summary(boot_joint)
+```
+
+## 12. Putting it all together
+
+The full workflow -- simulate, estimate, bootstrap, update -- mirrors the
+empirical application in Prass and Pumi (2026): given a bivariate long-memory
+series,
+
+```{r end-to-end}
+fit <- estimate(data, type = "joint", m = ms, overlap = TRUE)
+boot_result <- bootstrap(fit, boot_control = bctrl)
+summary(boot_result)
+
+# Restrict parameters whose confidence interval contains zero and rerun
+updated <- update(boot_result, rerun_boot = TRUE)
+updated
+```
+
+The confidence interval for $\rho_{DCCA}(m)$ at each window size can be read
+directly off the `summary()` output above; see `?boot.dS12` for how much
+of that interval is formally guaranteed versus supported only by simulation
+evidence.
+
+## Session information
+
+```{r session-info}
+sessionInfo()
+```

@@ -1,0 +1,8 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.positai$
+(^|/)\.Rhistory$
+^DEVELOPMENT\.md$
+^.*\.tar\.gz$
+^.*\.Rcheck$
+^\.gitignore$

@@ -1,0 +1,24 @@
+Package: DCCA
+Version: 1.0.0
+Date: 2026-12-13
+Title: Detrended Fluctuation and Detrended Cross-Correlation Analysis
+Authors@R: c(person("Taiane Schaedler","Prass",
+                     email = "taianeprass@gmail.com", 
+                     role = c("aut","cre"),  
+                     comment = c(ORCID="0000-0003-3136-909X")),
+              person("Guilherme","Pumi", 
+                     email = "guilherme.pumi@ufrgs.br",	
+                     role = c("aut"), 
+                     comment = c(ORCID="0000-0002-6256-3170")))
+Depends: R (>= 3.5.0) 
+Imports: doRNG, doSNOW, foreach, parallel, graphics, stats, utils
+Suggests: lattice, knitr, rmarkdown, testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Description: A collection of functions to perform Detrended Fluctuation Analysis (DFA) and Detrended Cross-Correlation Analysis (DCCA), including point estimation and parametric bootstrap inference for the memory parameters and innovation (cross-)covariances of one or more time series. This package implements the results presented in Prass, T.S. and Pumi, G. (2021, 2026). [1] Prass, T.S. and Pumi, G. (2021). "On the behavior of the DFA and DCCA in trend-stationary processes", Journal of Multivariate Analysis, volume 182, 104703. [2] Prass, T.S. and Pumi, G. (2026). "On the behavior of the DFA and DCCA in trend-stationary processes" <arXiv:1910.10589>. [3] Prass, T.S. and Pumi, G. (2026). "DFA and DCCA beyond short memory: asymptotics and bootstrap inference for bivariate trend-stationary processes" (forthcoming; arXiv identifier to be added once available).
+License: GPL (>= 3)
+URL: https://github.com/tsprass/DCCA
+BugReports: https://github.com/tsprass/DCCA/issues
+Encoding: UTF-8
+NeedsCompilation: yes
+Roxygen: list(old_usage = TRUE, markdown = TRUE)
+Config/roxygen2/version: 8.1.1
