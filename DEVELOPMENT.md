@@ -7,8 +7,8 @@ to the Fortran modules, and how the implementation aligns with the theory in:
   the DFA and DCCA in trend-stationary processes*, Journal of Multivariate
   Analysis, 182, 104703.
 - **Paper 2 (2026):** Prass, T.S. and Pumi, G. (2026). *DFA and DCCA beyond
-  short memory: asymptotics and bootstrap inference for bivariate
-  trend-stationary processes* (`Overleaf/DCCA/Paper 2/paper.tex`).
+  short memory: asymptotics for bivariate trend-stationary processes*
+  (`Overleaf/DCCA/Paper 2/paper.tex`).
 
 ## Layers
 
