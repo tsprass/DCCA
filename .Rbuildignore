@@ -6,3 +6,4 @@
 ^.*\.tar\.gz$
 ^.*\.Rcheck$
 ^\.gitignore$
+^tests/testthat/_problems$
