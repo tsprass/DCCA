@@ -28,7 +28,7 @@ automatically.}
 \item{ylim}{Numeric vector of length two specifying the limits of the
 y-axis. If omitted, suitable limits are computed automatically.}
 
-\item{...}{Additional graphical arguments passed to \link[graphics:plot]{graphics::plot}.}
+\item{...}{Additional graphical arguments passed to \link[graphics:plot.default]{graphics::plot}.}
 }
 \value{
 Invisibly returns \code{x}.
@@ -39,7 +39,7 @@ Produces a plot of an object returned by \link{arfima.acf} or \link{arfima.ccf}.
 \details{
 The default plot displays the theoretical covariance or correlation
 function using vertical line segments. Alternative graphical types
-accepted by \link[graphics:plot]{graphics::plot} may also be used.
+accepted by \link[graphics:plot.default]{graphics::plot} may also be used.
 }
 \examples{
 acf <- arfima.acf(lag.max = 20, d = 0.3)

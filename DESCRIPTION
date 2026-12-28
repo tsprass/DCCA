@@ -22,3 +22,4 @@ Encoding: UTF-8
 NeedsCompilation: yes
 Roxygen: list(old_usage = TRUE, markdown = TRUE)
 Config/roxygen2/version: 8.1.1
+RoxygenNote: 7.3.3

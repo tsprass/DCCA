@@ -24,7 +24,7 @@ values are obtained from \link{estimate}.}
 \item{S12eps}{Numeric scalar. Innovation cross-covariance
 \eqn{S_{12}^\epsilon}, typically obtained from \link{estimate}. It must
 satisfy the Cauchy-Schwarz inequality \eqn{|S_{12}^\epsilon| \leq
-\sqrt{S_1^\epsilon S_2^\epsilon}}; otherwise \eqn{\Sigma} is not positive
+  \sqrt{S_1^\epsilon S_2^\epsilon}}; otherwise \eqn{\Sigma} is not positive
 semidefinite, the bootstrap cannot be performed and an error is raised.}
 
 \item{boot_control}{List. Bootstrap configuration, usually from

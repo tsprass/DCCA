@@ -25,7 +25,7 @@ arfima.ccf(lag.max = 10, ar1 = NULL, ma1 = NULL, d1 = 0, ar2 = NULL,
 }
 \arguments{
 \item{ar}{A numeric vector representing the AR coefficient \eqn{\phi_1,
-\cdots, \phi_p}. If NULL, \eqn{p} is assumed zero. The roots of the
+  \cdots, \phi_p}. If NULL, \eqn{p} is assumed zero. The roots of the
 corresponding polynomial must lie outside the unit circle.}
 
 \item{ma}{A numeric vector representing the MA coefficient \eqn{\theta_1,
