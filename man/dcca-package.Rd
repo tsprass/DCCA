@@ -44,12 +44,9 @@ Prass, T.S. and Pumi, G. (2021). On the behavior of the DFA and DCCA in
 trend-stationary processes. Journal of Multivariate Analysis, vol 182,
 pg 104703. \doi{10.1016/j.jmva.2020.104703}
 
-Prass, T.S. and Pumi, G. (2026). On the behavior of the DFA and DCCA in
-trend-stationary processes. \url{https://arxiv.org/abs/1910.10589}
-
 Prass, T.S. and Pumi, G. (2026). DFA and DCCA beyond short memory:
-asymptotics for bivariate trend-stationary processes. Forthcoming (arXiv
-identifier to be added once available); describes the point estimation, asymptotic results for \eqn{\nu \ge 0}
+asymptotics for bivariate trend-stationary processes. Submitted for
+publication; describes the point estimation, asymptotic results for \eqn{\nu \ge 0}
 and \eqn{d_k \in (-1, 1/2)}, and parametric bootstrap procedures implemented
 in \link{estimate}, \link{bootstrap}, \link{update.dcca_estimates_boot} and \link{dccaLim}.
 }

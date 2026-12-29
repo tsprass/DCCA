@@ -92,7 +92,7 @@ cbind(m = emp$m, rho_emp = emp$rhodcca, rho_lim = lim)
 ## References
 
 - Prass, T. S., & Pumi, G. (2021). *On the behavior of the DFA and DCCA in trend-stationary processes*. Journal of Multivariate Analysis, 182, 104703. <https://doi.org/10.1016/j.jmva.2020.104703>
-- Prass, T. S., & Pumi, G. (2026). *DFA and DCCA beyond short memory: asymptotics for bivariate trend-stationary processes* (forthcoming).
+- Prass, T. S., & Pumi, G. (2026). *DFA and DCCA beyond short memory: asymptotics for bivariate trend-stationary processes* (submitted for publication).
 - Prass, T. S., & Pumi, G. (2026). *DCCA: Detrended Fluctuation and Detrended Cross-Correlation Analysis in R* (forthcoming).
 
 ## Reproducible Paper Code

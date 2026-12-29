@@ -1,8 +1,8 @@
-# DCCA 1.0.0 (2026-12-13)
+# DCCA 1.0.0 (2026-12-29)
 
 This release adds a complete point-estimation and parametric-bootstrap
 inference framework on top of the DFA/DCCA statistics already provided by the
-package, implementing the methodology of Prass and Pumi (2026, forthcoming;
+package, implementing the methodology of Prass and Pumi (2026, submitted;
 see `?DCCA`). It is the first CRAN submission since 0.1.1; the changes below
 cover everything since that release.
 
